@@ -4,9 +4,9 @@ public class BST<K extends Comparable<K>, T> implements IBST<K, T> {
     private BSTNode<K, T> current;
     private int size;
 
+    //constructor
     public BST() {
-        root = null;
-        current = null;
+        root = current = null;
         size = 0;
     }
 
@@ -20,20 +20,22 @@ public class BST<K extends Comparable<K>, T> implements IBST<K, T> {
 
     public boolean findKey(K key) {
         BSTNode<K, T> p = root;
+        BSTNode<K, T> q = null;
 
         while (p != null) {
+            q = p;
             int comp = key.compareTo(p.key);
 
             if (comp == 0) {
                 current = p;
                 return true;
-            } else if (comp < 0) {
+            } else if (comp < 0)
                 p = p.left;
-            } else {
+            else
                 p = p.right;
-            }
         }
 
+        current = q;
         return false;
     }
 
@@ -42,19 +44,12 @@ public class BST<K extends Comparable<K>, T> implements IBST<K, T> {
     }
 
     public boolean insert(K key, T data) {
-        if (root == null) {
-            root = new BSTNode<K, T>(key, data);
-            current = root;
-            size++;
-            return true;
-        }
-
         BSTNode<K, T> p = root;
-        BSTNode<K, T> parent = null;
+        BSTNode<K, T> q = null;
         int comp = 0;
 
         while (p != null) {
-            parent = p;
+            q = p;
             comp = key.compareTo(p.key);
 
             if (comp == 0)
@@ -67,10 +62,12 @@ public class BST<K extends Comparable<K>, T> implements IBST<K, T> {
 
         BSTNode<K, T> node = new BSTNode<K, T>(key, data);
 
-        if (comp < 0)
-            parent.left = node;
+        if (q == null)
+            root = node;
+        else if (comp < 0)
+            q.left = node;
         else
-            parent.right = node;
+            q.right = node;
 
         current = node;
         size++;
@@ -82,7 +79,7 @@ public class BST<K extends Comparable<K>, T> implements IBST<K, T> {
             return false;
 
         root = removeNode(root, key);
-        current = null;
+        current = root;
         size--;
         return true;
     }
@@ -93,28 +90,28 @@ public class BST<K extends Comparable<K>, T> implements IBST<K, T> {
 
         int comp = key.compareTo(p.key);
 
-        if (comp < 0) {
+        if (comp < 0)
             p.left = removeNode(p.left, key);
-        } else if (comp > 0) {
+        else if (comp > 0)
             p.right = removeNode(p.right, key);
-        } else {
-            // node with no left child
+        else {
+            //node with no left child
             if (p.left == null)
                 return p.right;
 
-            // node with no right child
+            //node with no right child
             if (p.right == null)
                 return p.left;
 
-            // node with two children
-            BSTNode<K, T> successor = p.right;
+            //node with two children
+            BSTNode<K, T> q = p.right;
 
-            while (successor.left != null)
-                successor = successor.left;
+            while (q.left != null)
+                q = q.left;
 
-            p.key = successor.key;
-            p.data = successor.data;
-            p.right = removeNode(p.right, successor.key);
+            p.key = q.key;
+            p.data = q.data;
+            p.right = removeNode(p.right, q.key);
         }
 
         return p;
