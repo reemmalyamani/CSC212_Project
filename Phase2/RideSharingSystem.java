@@ -184,7 +184,112 @@ public class RideSharingSystem implements IRideSharingSystem {
         IBST<?, ?> bst = getIndex(index);
         return bst == null ? 0 : bst.height();
     }
+    
+//Alanoud:
 
+    public int loadDriversFromCSV(String driversFilePath) {
+        Scanner file;
+        try {
+            file = new Scanner(new File(driversFilePath));
+        } catch (FileNotFoundException e) {
+            return -1;
+        }
+        int count = 0;
+        while (file.hasNextLine()) {
+            String[] f = file.nextLine().split(",");
+            if (f.length != 5)
+                continue;
+            try {
+                IDriver driver = new Driver(Integer.parseInt(f[0].trim()),
+                        f[1].trim(), f[2].trim(), f[3].trim(),
+                        VehicleType.valueOf(f[4].trim()));
+                if (addDriver(driver))
+                    count++;
+            } catch (IllegalArgumentException e) {
+                // skip wrong line
+            }
+        }
+        file.close();
+        return count;
+    }
+
+    public boolean addDriver(IDriver driver) {
+        if (driver == null || driversById.findKey(driver.getId())
+                || driversByPlate.findKey(driver.getVehiclePlate()))
+            return false;
+
+        driversById.insert(driver.getId(), driver);
+        driversByPlate.insert(driver.getVehiclePlate(), driver);
+        insertIntoIndex(driversByVehicleType, driver.getVehicleType(),
+                driver.getId(), driver);
+        return true;
+    }
+
+    public IDriver searchDriverById(int driverId) {
+        if (driversById.findKey(driverId))
+            return driversById.retrieve();
+        return null;
+    }
+
+    public LinkedList<IDriver> searchDriversByVehicleType(VehicleType vehicleType) {
+        return searchIndex(driversByVehicleType, vehicleType);
+    }
+
+    public LinkedList<IDriver> getAllDrivers() {
+        return driversById.inOrder();
+    }
+
+    // remove driver and their rides
+    public boolean removeDriver(int driverId) {
+        IDriver driver = searchDriverById(driverId);
+        if (driver == null)
+            return false;
+
+        // copy schedule to a list because it changes inside the loop
+        LinkedList<IRide> rides = driver.getSchedule().inOrder();
+        if (!rides.empty()) {
+            rides.findFirst();
+            while (true) {
+                IRide ride = rides.retrieve();
+                cancelRide(ride.getRideId());
+
+                if (rides.last())
+                    break;
+                rides.findNext();
+            }
+        }
+
+        driversById.removeKey(driverId);
+        driversByPlate.removeKey(driver.getVehiclePlate());
+        removeFromIndex(driversByVehicleType, driver.getVehicleType(), driverId);
+        return true;
+    }
+
+    public LinkedList<IDriver> findAvailableDrivers(ITimeSlot timeSlot,
+                                                    VehicleType vehicleType) {
+        LinkedList<IDriver> result = new LinkedList<IDriver>();
+
+        if (timeSlot == null || vehicleType == null)
+            return result;
+
+        LinkedList<IDriver> drivers = searchDriversByVehicleType(vehicleType);
+
+        if (!drivers.empty()) {
+            drivers.findFirst();
+            while (true) {
+                IDriver driver = drivers.retrieve();
+
+                if (!driver.getSchedule().findKey(timeSlot))
+                    result.insert(driver);
+
+                if (drivers.last())
+                    break;
+                drivers.findNext();
+            }
+        }
+
+        return result;
+    }
 
 //Aljohara
 
